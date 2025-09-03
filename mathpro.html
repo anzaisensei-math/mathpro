@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>日替わり10問ドリル｜正負の数・因数分解</title>
+  <style>
+    :root{
+      --bg:#0f172a; /* slate-900 */
+      --panel:#111827; /* gray-900 */
+      --text:#e5e7eb; /* gray-200 */
+      --muted:#94a3b8; /* slate-400 */
+      --accent:#22d3ee; /* cyan-400 */
+      --ok:#10b981; /* emerald */
+      --ng:#f43f5e; /* rose */
+      --btn:#1f2937; /* gray-800 */
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,Apple Color Emoji,Segoe UI Emoji;background:linear-gradient(145deg,#0b1022,#111827 55%,#0b1022);color:var(--text);}
+    .container{max-width:980px;margin:40px auto;padding:24px}
+    header{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:clamp(20px,3vw,28px);letter-spacing:.02em}
+    .sub{color:var(--muted);font-size:14px}
+    .panel{background:rgba(255,255,255,.04);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:18px}
+    .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    select,button,input{background:var(--btn);color:var(--text);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;font-size:16px}
+    button{cursor:pointer}
+    button.primary{background:linear-gradient(135deg,#0ea5e9,#22d3ee);color:#031926;border:none}
+    button.primary:disabled{opacity:.6;cursor:not-allowed}
+    .badge{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.12);padding:4px 10px;border-radius:999px;color:var(--muted);}
+    .question{font-size:22px;line-height:1.5}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;}
+    .result{min-height:28px;margin-top:8px}
+    .ok{color:var(--ok)}
+    .ng{color:var(--ng)}
+    .footer{color:var(--muted);font-size:12px;margin-top:24px}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:800px){.grid{grid-template-columns:2.2fr 1fr}}
+    .card{border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;background:rgba(255,255,255,.03)}
+    .hint{color:var(--muted);font-size:14px}
+    .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+    .stat .tile{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);padding:10px;border-radius:12px;text-align:center}
+    .kbd{font-size:12px;border:1px solid rgba(255,255,255,.15);padding:2px 6px;border-radius:6px;background:#0b1324}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>日替わり10問ドリル <span class="badge">中1：正負の数 ／ 中学〜高1：因数分解</span></h1>
+        <div class="sub">同じ端末でも毎日10問が更新。誤答はその場で再挑戦（スキップなし）。</div>
+      </div>
+      <div class="row">
+        <select id="unitSelect" title="単元を選択">
+          <option value="ints">正負の数（四則・累乗・括弧）</option>
+          <option value="factor">因数分解（中学〜高1・たすきがけ含む）</option>
+        </select>
+        <button id="regenBtn" class="primary" title="今日の10問を作り直し">今日の10問を生成</button>
+      </div>
+    </header>
+
+    <div class="grid" id="main">
+      <section class="card">
+        <div class="row" style="justify-content:space-between">
+          <div class="badge" id="todayBadge"></div>
+          <div class="badge" id="idBadge"></div>
+        </div>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:14px 0"/>
+        <div id="qwrap">
+          <div class="question mono" id="question">（ここに問題が表示されます）</div>
+          <div class="row" style="margin-top:10px;gap:8px">
+            <input id="answer" placeholder="答えを入力" autocomplete="off" />
+            <button id="submitBtn" class="primary">送信</button>
+          </div>
+          <div class="hint" id="formatHint"></div>
+          <div class="result mono" id="result"></div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="hint"><b>使い方</b></div>
+        <ol class="hint">
+          <li>単元を選んで「今日の10問を生成」。</li>
+          <li>正解すると次の問題へ。不正解は再入力。</li>
+          <li>答えの形式：
+            <ul>
+              <li>正負の数：<span class="mono">-12</span> など数値。</li>
+              <li>因数分解：<span class="mono">(x+2)(x-3)</span>、<span class="mono">3x(x-2)</span>、<span class="mono">(x+2)^2</span>、<span class="mono">(x+2)(x^2-2x+4)</span> など。</li>
+            </ul>
+          </li>
+        </ol>
+        <div class="stat">
+          <div class="tile"><div class="hint">今日の進捗</div><div id="statProgress">0 / 10</div></div>
+          <div class="tile"><div class="hint">正答数</div><div id="statCorrect">0</div></div>
+          <div class="tile"><div class="hint">所要時間</div><div id="statTime">0:00</div></div>
+        </div>
+        <div class="footer">※ 端末内にのみ記録（サーバー送信なし）。<br/>※ 30人同時利用でも各端末のIDで問題が変わります。</div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+/*****************
+ * ユーティリティ
+ *****************/
+function uuid(){ // RFC4122風（簡易）
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random()*16|0, v = c === 'x' ? r : (r&0x3|0x8); return v.toString(16);
+  });
+}
+function getStudentId(){
+  const k='drill.studentId';
+  let id=localStorage.getItem(k);
+  if(!id){ id=uuid(); localStorage.setItem(k,id); }
+  return id;
+}
+function yyyymmdd(d=new Date()){
+  const y=d.getFullYear(); const m=('0'+(d.getMonth()+1)).slice(-2); const day=('0'+d.getDate()).slice(-2); return `${y}-${m}-${day}`;
+}
+function mulberry32(a){ // 32bit 乱数（シード固定）
+  return function(){ let t = a += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+}
+function cyrb128(str){ let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762; for(let i=0;i<str.length;i++){ let k=str.charCodeAt(i); h1=h2^Math.imul(h1^k,597399067); h2=h3^Math.imul(h2^k,2869860233); h3=h4^Math.imul(h3^k,951274213); h4=h1^Math.imul(h4^k,2716044179);} h1=Math.imul(h3^ (h1>>>18),597399067); h2=Math.imul(h4^ (h2>>>22),2869860233); h3=Math.imul(h1^ (h3>>>17),951274213); h4=Math.imul(h2^ (h4>>>19),2716044179); return [(h1^h2^h3^h4)>>>0]; }
+function seededRNG(seedStr){ return mulberry32(cyrb128(seedStr)[0]); }
+function shuffle(arr, rnd=Math.random){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+
+function clamp(n,min,max){ return Math.min(max,Math.max(min,n)); }
+
+/*****************
+ * 正負の数 生成
+ *****************/
+// 難易度1〜5のテンプレートから10問（易→難）
+function genIntProblems(rnd){
+  const qs=[];
+  const pick=(arr)=>arr[Math.floor(rnd()*arr.length)];
+  const sgn=()=> rnd()<0.5? -1:1;
+  const n=(lo,hi)=>{ lo=Math.ceil(lo); hi=Math.floor(hi); return Math.floor(rnd()*(hi-lo+1))+lo; };
+  const pow2=[2,3,4,5];
+
+  // d1: 加減（2項）
+  for(let i=0;i<3;i++){
+    const a=sgn()*n(1,30), b=sgn()*n(1,30);
+    qs.push({text:`${fmt(a)} ${pick(['+','-'])} ${wrap(b)}`, ans:calc(`${a}`,`${pick(['+','-'])}` ,`${b}`)} , diff:1});
+  }
+  // d2: 乗除（2項）
+  for(let i=0;i<2;i++){
+    const a=sgn()*n(2,15), b=sgn()*n(2,12);
+    const op=pick(['×','÷']);
+    const expr = `${wrap(a)} ${op} ${wrap(b)}`;
+    qs.push({text:expr, ans:evalIntOp(a,b,op), diff:2});
+  }
+  // d3: 括弧1つ 混合（3項）
+  for(let i=0;i<2;i++){
+    const a=sgn()*n(1,15), b=sgn()*n(1,15), c=sgn()*n(1,15);
+    const op1=pick(['+','-']); const op2=pick(['×','÷']);
+    const inside = `${fmt(a)} ${op1} ${wrap(b)}`;
+    const expr = `${wrapPar(inside)} ${op2} ${wrap(c)}`;
+    qs.push({text:expr, ans:evalMixed(a,op1,b,op2,c), diff:3});
+  }
+  // d4: 累乗入り・4項
+  for(let i=0;i<2;i++){
+    const a=sgn()*n(2,6), b=sgn()*n(2,6), c=sgn()*n(2,8), d=sgn()*n(2,8);
+    const e=pick(pow2);
+    const op1=pick(['+','-']); const op2=pick(['+','-']); const op3=pick(['×','÷']);
+    const term1 = `(${wrap(a)})^${e}`;
+    const expr = `${term1} ${op1} ${wrap(b)} ${op2} ${wrapPar(`${wrap(c)} ${op3} ${wrap(d)}`)}`;
+    qs.push({text:expr, ans: evalPow(a,e,op1,b,op2,op3,c,d), diff:4});
+  }
+  // d5: 括弧×2・5項
+  {
+    const a=sgn()*n(2,8), b=sgn()*n(2,8), c=sgn()*n(2,8), d=sgn()*n(2,8), e=n(2,4);
+    const inside1=`${wrap(a)} ${pick(['+','-'])} ${wrap(b)}`;
+    const inside2=`${wrap(c)} ${pick(['+','-'])} ${wrap(d)}`;
+    const expr = `${wrapPar(inside1)} × ${wrapPar(inside2)} ${pick(['+','-'])} (${wrap(sgn()*n(2,6))})^${e}`;
+    const ans = safeEvalIntExpr(expr);
+    qs.push({text:expr, ans, diff:5});
+  }
+
+  return rankPick(qs, rnd);
+}
+
+function fmt(n){return n>=0? `${n}` : `(${n})`;}
+function wrap(n){return n<0? `(${n})` : `${n}`;}
+function wrapPar(s){return `(${s})`;}
+
+function evalIntOp(a,b,op){
+  if(op==='×') return a*b;
+  if(op==='÷') return Math.trunc(a/b); // 整数割り切れる保証は後段で作成
+  return 0;
+}
+function evalMixed(a,op1,b,op2,c){
+  const inside = op1==='+'? a+b : a-b;
+  if(op2==='×') return inside*c; else return Math.trunc(inside/c);
+}
+function ipow(x,e){ let r=1; for(let i=0;i<e;i++) r*=x; return r; }
+function evalPow(a,e,op1,b,op2,op3,c,d){
+  const t1=ipow(a,e);
+  const t2 = op1==='+'? t1 + b : t1 - b;
+  const t3 = (op3==='×')? (c*d) : Math.trunc(c/d);
+  return op2==='+'? t2 + t3 : t2 - t3;
+}
+function safeEvalIntExpr(expr){
+  // × を * 、÷ を / に置換し、^ を ** にして eval（整数）
+  const js=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**');
+  // eslint-disable-next-line no-eval
+  const v = eval(js);
+  return Number.isInteger(v)? v : Math.round(v); // 念のため丸め
+}
+
+function rankPick(qs,rnd){
+  // 難易度1→5の比率: 3,2,2,2,1 = 10問
+  const buckets = [[],[],[],[],[]];
+  qs.forEach(q=>buckets[q.diff-1].push(q));
+  const need=[3,2,2,2,1];
+  const out=[];
+  for(let i=0;i<5;i++){
+    shuffle(buckets[i],rnd);
+    out.push(...buckets[i].slice(0,need[i]));
+  }
+  // 念のため易→難の順に
+  return out.sort((a,b)=>a.diff-b.diff);
+}
+
+/*****************
+ * 因数分解 生成
+ *****************/
+// 形式統一： 係数は整数。答えは文字列（正規化）
+function genFactorProblems(rnd){
+  const qs=[];
+  const n=(lo,hi)=>{ lo=Math.ceil(lo); hi=Math.floor(hi); return Math.floor(rnd()*(hi-lo+1))+lo; };
+  const pick=(arr)=>arr[Math.floor(rnd()*arr.length)];
+  const sgn=()=> rnd()<0.5? -1:1;
+
+  // 共通因数（難度1）: ax^2 + bx
+  for(let i=0;i<3;i++){
+    const a=n(1,6)*sgn(), b=n(1,6)*sgn();
+    const A=a*n(1,3), B=b*n(1,3);
+    const expr=`${coef(A)}x^2 + ${coef(B)}x`;
+    const ans=`${coef(gcd(Math.abs(A),Math.abs(B)))}x(${coef(A/gcd(Math.abs(A),Math.abs(B)))}x + ${coef(B/gcd(Math.abs(A),Math.abs(B)))})`;
+    qs.push(mk(expr, ans, 1));
+  }
+  // 和の公式・差の公式（難度2）
+  for(let i=0;i<2;i++){
+    const a=Math.abs(n(1,7));
+    if(rnd()<0.5){ // (x+a)^2
+      const expr=`x^2 + ${coef(2*a)}x + ${a*a}`;
+      const ans=`(x+${a})^2`;
+      qs.push(mk(expr, ans, 2));
+    } else {
+      const expr=`x^2 - ${a*a}`;
+      const ans=`(x+${a})(x-${a})`;
+      qs.push(mk(expr, ans, 2));
+    }
+  }
+  // モニック二次（難度3） x^2+bx+c（整数分解）
+  for(let i=0;i<2;i++){
+    const r1=n(-9,9)||1, r2=n(-9,9)||-2; // ゼロ回避
+    const b= r1 + r2; const c= r1*r2;
+    const expr=`x^2 + ${coef(b)}x + ${c}`;
+    const ans=`(x${signNum(-r1)}${Math.abs(r1)})(x${signNum(-r2)}${Math.abs(r2)})`;
+    qs.push(mk(expr, ans, 3));
+  }
+  // たすきがけ（難度4） ax^2+bx+c
+  for(let i=0;i<2;i++){
+    let p=pick([2,3,4,5,6,7,8,9]);
+    let q=pick([2,3,4,5,6,7,8,9]);
+    let r=pick([-9,-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9]);
+    let s=pick([-9,-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9]);
+    const a=p*q, c=r*s, b=p*s + q*r; // (px+r)(qx+s)
+    const expr=`${coef(a)}x^2 + ${coef(b)}x + ${c}`;
+    const ans=`(${coef(p)}x ${signNum(r)} ${Math.abs(r)})(${coef(q)}x ${signNum(s)} ${Math.abs(s)})`;
+    qs.push(mk(expr, normFactors(ans), 4));
+  }
+  // 立方和差（難度5） x^3 ± a^3
+  {
+    const a=Math.abs(n(2,6));
+    const plus = rnd()<0.5;
+    const expr = `x^3 ${plus?'+':'-'} ${a*a*a}`;
+    const ans = plus ? `(x+${a})(x^2-${coef(a)}x+${a*a})` : `(x-${a})(x^2+${coef(a)}x+${a*a})`;
+    qs.push(mk(expr, ans, 5));
+  }
+  // 非モニック×共通因数（難度5）
+  {
+    const g=pick([2,3,4,5]);
+    const r1=n(-5,5)||1, r2=n(-5,5)||-2;
+    const a=g, b= -g*(r1+r2), c=g*r1*r2; // g(x-r1)(x-r2)
+    const expr=`${coef(a)}x^2 + ${coef(b)}x + ${c}`;
+    const ans=`${g}(x${signNum(-r1)}${Math.abs(r1)})(x${signNum(-r2)}${Math.abs(r2)})`;
+    qs.push(mk(expr, normFactors(ans), 5));
+  }
+
+  return rankPickFactor(qs, rnd);
+}
+
+function coef(k){ return (k>=0? '+ ':'- ') + Math.abs(k); }
+function signNum(k){ return k>=0? '+':'-'; }
+function gcd(a,b){ while(b){ [a,b]=[b,a%b]; } return a; }
+
+function mk(expr,ans,diff){ return { text: tidyPoly(expr), ans: normFactors(ans), diff }; }
+
+function tidyPoly(s){
+  // 先頭の + を除去、スペース統一
+  return s.replace(/\s+/g,' ').replace(/^\+\s*/,'').replace(/\+ -/g,'- ').trim();
+}
+function normFactors(s){
+  // 因数分解の表記を正規化：空白除去、一部の順序入替に寛容
+  let t = s.replace(/\s+/g,'');
+  // (−)の正規化
+  t = t.replace(/\+\-/g,'-');
+  // 係数の 1 の省略は許容（比較時に処理）
+  // 因子順入替のため、()単位で分割してソート
+  const parts = [];
+  let i=0;
+  while(i<t.length){
+    if(t[i]==='('){ let j=i+1, depth=1; while(j<t.length && depth){ if(t[j]==='(') depth++; else if(t[j]===')') depth--; j++; } parts.push(t.slice(i,j)); i=j; }
+    else { // 先頭係数（例: 3）や x^k のみ
+      let j=i; while(j<t.length && t[j]!== '(') j++; parts.push(t.slice(i,j)); i=j;
+    }
+  }
+  const sorted = parts.filter(p=>p).sort();
+  return sorted.join('');
+}
+
+function eqFactor(user,model){
+  const U = normFactors(user);
+  const M = normFactors(model);
+  // 先頭の係数が - の場合の全体反転を許容： -(x-a)(x-b) == (a-x)(x-b)
+  if(U===M) return true;
+  // 全体に -1 を掛けた等価もチェック
+  const flip = M.replace(/^(-?\d+)/, (m)=> m.startsWith('-')? m.slice(1):('-'+m));
+  return U===flip;
+}
+
+function rankPickFactor(qs,rnd){
+  // 難易度1→5の比率: 3,2,2,2,1 = 10問
+  const buckets=[[],[],[],[],[]];
+  qs.forEach(q=>buckets[q.diff-1].push(q));
+  const need=[3,2,2,2,1];
+  const out=[]; for(let i=0;i<5;i++){ shuffle(buckets[i],rnd); out.push(...buckets[i].slice(0,need[i])); }
+  return out.sort((a,b)=>a.diff-b.diff);
+}
+
+/*****************
+ * 1日の10問を生成
+ *****************/
+const state = {
+  unit:'ints',
+  idx:0,
+  qs:[],
+  startedAt:null,
+  correct:0,
+};
+
+const el = (id)=>document.getElementById(id);
+
+function buildSeed(){
+  const id=getStudentId();
+  const today=yyyymmdd(new Date());
+  return `${today}|${state.unit}|${id}`;
+}
+
+function generateToday(){
+  const seed=buildSeed();
+  const rnd = seededRNG(seed);
+  const qs = (state.unit==='ints')? genIntProblems(rnd) : genFactorProblems(rnd);
+  state.qs = shuffle(qs, rnd); // 同難度内の順はランダム
+  state.idx = 0; state.correct=0; state.startedAt=Date.now();
+  updateBadges(); updateStat(); showCurrent();
+  localStorage.setItem('drill.lastSeed', seed);
+}
+
+function updateBadges(){
+  el('todayBadge').textContent = `今日: ${yyyymmdd(new Date())} ／ 単元: ${state.unit==='ints'? '正負の数':'因数分解'}`;
+  const id=getStudentId();
+  el('idBadge').textContent = `端末ID: ${id.slice(0,8)}`;
+  el('formatHint').innerHTML = state.unit==='ints'
+    ? '答えは整数（例: <span class="mono">-12</span>）。指数は計算済み。'
+    : '答えは因数分解形（例: <span class="mono">(x+2)(x-3)</span>、<span class="mono">3x(x-2)</span>、<span class="mono">(x+2)^2</span>）。因子の順は自由・空白可。';
+}
+
+function showCurrent(){
+  const q = state.qs[state.idx];
+  el('question').textContent = `【${state.idx+1}/10】  ${q.text} = ?`;
+  el('answer').value='';
+  el('result').textContent='';
+  el('answer').focus();
+}
+
+function updateStat(){
+  el('statProgress').textContent = `${state.idx} / 10`;
+  el('statCorrect').textContent = `${state.correct}`;
+  const sec = Math.floor(((Date.now()- (state.startedAt||Date.now())))/1000);
+  const m = Math.floor(sec/60), s = sec%60; el('statTime').textContent = `${m}:${('0'+s).slice(-2)}`;
+}
+
+function check(){
+  const q = state.qs[state.idx];
+  const user = el('answer').value.trim();
+  if(state.unit==='ints'){
+    // 数値比較
+    const val = Number(user);
+    if(!Number.isFinite(val)){ el('result').innerHTML = '<span class="ng">数値で入力してください</span>'; return; }
+    if(val===q.ans){ onCorrect(); } else { onWrong(); }
+  } else {
+    // 因数分解：正規化して比較
+    if(!user){ el('result').innerHTML = '<span class="ng">因数分解の形で入力してください</span>'; return; }
+    if(eqFactor(user, q.ans)){ onCorrect(); } else { onWrong(); }
+  }
+}
+
+function onCorrect(){
+  state.correct++;
+  el('result').innerHTML = '<span class="ok">✅ 正解！</span>';
+  state.idx++;
+  updateStat();
+  if(state.idx<10){ setTimeout(()=>{ showCurrent(); }, 700); }
+  else { finish(); }
+}
+function onWrong(){ el('result').innerHTML = '<span class="ng">❌ ちがいます。もう一度！</span>'; el('answer').focus(); }
+
+function finish(){
+  const sec = Math.floor((Date.now()-state.startedAt)/1000);
+  const m = Math.floor(sec/60), s = sec%60;
+  el('question').innerHTML = `🎉 <b>本日の10問は終了！</b><br>正答 ${state.correct}/10 ・ 所要 ${m}:${('0'+s).slice(-2)}`;
+  el('formatHint').textContent='';
+  el('result').innerHTML='';
+}
+
+/*****************
+ * イベント
+ *****************/
+window.addEventListener('DOMContentLoaded', ()=>{
+  state.unit = localStorage.getItem('drill.unit') || 'ints';
+  el('unitSelect').value = state.unit;
+  updateBadges();
+  generateToday();
+});
+
+el('regenBtn').addEventListener('click', ()=>{ generateToday(); });
+
+el('unitSelect').addEventListener('change', (e)=>{
+  state.unit = e.target.value; localStorage.setItem('drill.unit', state.unit); generateToday();
+});
+
+el('submitBtn').addEventListener('click', check);
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter'){ check(); }
+});
+</script>
+</body>
+</html>
